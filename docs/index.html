@@ -3,78 +3,197 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>F1 Pit-Window &amp; Tyre-Degradation Predictor</title>
+  <title>Pit-Wall HQ | F1 Tyre Degradation &amp; Pit-Window Strategy</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    :root { --bg: #0b0e14; --card: #131822; --border: #232a3b; --text: #e6edf3; --muted: #8b949e; --accent: #e10600; }
+    :root { --bg: #07090d; --panel: #0e131b; --surface: #141b26; --border: #222b3a; --text: #f0f4f8; --muted: #94a3b8; --accent: #e10600; --cyan: #00e5ff; --green: #22c55e; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 2rem; }
-    .wrap { max-width: 1120px; margin: 0 auto; }
-    header { border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
-    h1 { font-size: 1.85rem; letter-spacing: -0.02em; }
-    .tag { display: inline-block; background: rgba(225,6,0,0.15); color: #ff6b6b; border: 1px solid rgba(225,6,0,0.35); padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
-    .kpi-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-val { font-size: 1.65rem; font-weight: 700; margin-top: 0.25rem; }
-    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
-    canvas { max-height: 300px; }
-    footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); padding-top: 1.25rem; }
+    body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 1.5rem; overflow-x: hidden; }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .nav-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .pill { text-decoration: none; color: var(--muted); font-size: 0.78rem; padding: 0.35rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; transition: background 0.15s, color 0.15s; min-height: 32px; display: inline-flex; align-items: center; }
+    .pill:hover, .pill.active { background: var(--surface); color: var(--text); border-color: var(--cyan); }
+    .header-main { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .status { display: inline-flex; align-items: center; gap: 0.45rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--cyan); letter-spacing: 0.06em; margin-bottom: 0.35rem; }
+    .led { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    h1 { font-size: clamp(1.35rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
+    .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.85rem; text-decoration: none; cursor: pointer; font-weight: 500; min-height: 40px; display: inline-flex; align-items: center; gap: 0.4rem; }
+    .btn:hover { border-color: var(--cyan); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; min-width: 0; }
+    .kpi-label { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .kpi-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.6rem; font-weight: 700; margin-top: 0.25rem; font-variant-numeric: tabular-nums; }
+    .kpi-sub { color: var(--muted); font-size: 0.78rem; margin-top: 0.2rem; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .card-title { font-size: 0.95rem; font-weight: 600; }
+    select, input[type="range"] { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.65rem; font-size: 0.82rem; }
+    .chart-box { position: relative; width: 100%; height: 290px; }
+    .model-frame { width: 100%; height: 360px; border: 0; border-radius: 8px; background: #05070a; margin-top: 0.75rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; text-transform: uppercase; }
+    footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+    footer a { color: var(--cyan); text-decoration: none; }
+    @media (max-width: 640px) { body { padding: 1rem; } .chart-box { height: 240px; } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header>
+    <nav class="topbar" aria-label="Telemetry Suite">
+      <div class="nav-pills">
+        <a class="pill active" href="https://anand0295.github.io/F1-Pit-Window-Tyre-Degradation/">Tyre &amp; Pit Window</a>
+        <a class="pill" href="https://anand0295.github.io/800V-Battery-EKF-Thermal-Estimator/">800V Battery EKF</a>
+        <a class="pill" href="https://anand0295.github.io/F1-Driver-Fingerprint-Anomaly-Detector/">Driver Fingerprint</a>
+        <a class="pill" href="https://anand0295.github.io/F1-Lap-Time-Regen-Braking-Simulator/">Lap-Time &amp; ERS</a>
+        <a class="pill" href="https://anand0295.github.io/Motorsport-FDIR-Fault-Detector/">FDIR Monitor</a>
+      </div>
+      <a class="pill" href="https://github.com/Anand0295/F1-Pit-Window-Tyre-Degradation" target="_blank" rel="noopener">GitHub Repo</a>
+    </nav>
+
+    <header class="header-main">
       <div>
-        <span class="tag">2025 F1 Season · 28 Events</span>
+        <div class="status"><span class="led"></span>PIT-WALL TELEMETRY MONITOR · REAL 2025 F1 SEASON</div>
         <h1>F1 Pit-Window &amp; Tyre-Degradation Predictor</h1>
       </div>
-      <div style="color: var(--muted); font-size: 0.9rem;">Real Telemetry · RandomForest &amp; XGBoost</div>
+      <div class="actions">
+        <button class="btn" id="toggle3d" type="button">Toggle 3D F1 Car Reference</button>
+        <a class="btn btn-primary" href="https://github.com/Anand0295/F1-Pit-Window-Tyre-Degradation/blob/main/app.py" target="_blank" rel="noopener">View Streamlit Predictor (app.py)</a>
+      </div>
     </header>
 
-    <section class="grid">
-      <div class="card"><div class="kpi-label">Cleaned Race Laps</div><div class="kpi-val">13,190</div></div>
-      <div class="card"><div class="kpi-label">Grand Prix Events</div><div class="kpi-val">28</div></div>
-      <div class="card"><div class="kpi-label">Best Classifier</div><div class="kpi-val">RandomForest</div></div>
-      <div class="card"><div class="kpi-label">Pit Window Threshold</div><div class="kpi-val">15+ Laps</div></div>
+    <section class="card" id="panel3d" style="margin-bottom: 1.5rem; display: none;">
+      <div class="card-head">
+        <span class="card-title">3D Formula 1 Car Reference (Sketchfab)</span>
+        <span class="kpi-label">Interactive Orbit · Zoom · Inspect Aero</span>
+      </div>
+      <iframe id="frame3d" class="model-frame" title="Aston Martin Formula 1 Car 3D Model" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="card"><div class="kpi-label">Cleaned Race Laps</div><div class="kpi-val" id="kLaps">--</div><div class="kpi-sub">Real timing archive</div></div>
+      <div class="card"><div class="kpi-label">Grand Prix Events</div><div class="kpi-val" id="kEvents">--</div><div class="kpi-sub">Full 2025 calendar</div></div>
+      <div class="card"><div class="kpi-label">Best Classifier</div><div class="kpi-val" id="kModel">--</div><div class="kpi-sub" id="kF1">Test F1: --</div></div>
+      <div class="card"><div class="kpi-label">Pit Window Rule</div><div class="kpi-val">15+ Laps</div><div class="kpi-sub">Tyre age stint threshold</div></div>
     </section>
 
     <section class="charts">
       <div class="card">
-        <h3 style="margin-bottom: 1rem; font-size: 1rem;">Tyre Degradation Curve (Mean Lap Time vs. Tyre Life)</h3>
-        <canvas id="degChart"></canvas>
+        <div class="card-head">
+          <span class="card-title">Real Tyre Degradation Curve (Mean Lap Time vs. Tyre Age)</span>
+          <select id="compFilter" aria-label="Filter tyre compound">
+            <option value="ALL">All Compounds</option>
+            <option value="SOFT">SOFT</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="HARD">HARD</option>
+            <option value="INTERMEDIATE">INTERMEDIATE</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="degChart"></canvas></div>
       </div>
       <div class="card">
-        <h3 style="margin-bottom: 1rem; font-size: 1rem;">Compound Usage Distribution (2025 Season)</h3>
-        <canvas id="compChart"></canvas>
+        <div class="card-head">
+          <span class="card-title">Compound Stint Distribution (2025 Season)</span>
+          <span class="kpi-label">Laps Logged</span>
+        </div>
+        <div class="chart-box"><canvas id="compChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Top 2025 Grand Prix Events by Logged Laps</span>
+        <span class="kpi-label">Real Mean Lap Time &amp; Pit-Window Share</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead><tr><th>Grand Prix</th><th>Laps</th><th>Mean Lap (s)</th><th>Pit-Window Open (%)</th></tr></thead>
+          <tbody id="raceBody"></tbody>
+        </table>
       </div>
     </section>
 
     <footer>
-      Built with real 2025 Formula 1 timing data from TracingInsights-Archive/2025. Full interactive predictor available in <code>app.py</code> (Streamlit).
+      <span>Data: <code>TracingInsights-Archive/2025</code> (real F1 timing CSV).</span>
+      <span>Trained pipeline saved in <a href="https://github.com/Anand0295/F1-Pit-Window-Tyre-Degradation/blob/main/EDA.ipynb" target="_blank" rel="noopener">EDA.ipynb</a> &amp; <code>f1_strategy_model.pkl</code>.</span>
     </footer>
   </div>
 
   <script>
-    new Chart(document.getElementById("degChart"), {
-      type: "line",
-      data: {
-        labels: ["Lap 1", "Lap 5", "Lap 10", "Lap 15", "Lap 20", "Lap 25", "Lap 30"],
-        datasets: [
-          { label: "SOFT", data: [82.1, 82.6, 83.4, 84.5, 85.8, 87.0, 88.2], borderColor: "#ff4d4f", tension: 0.3 },
-          { label: "MEDIUM", data: [82.8, 83.0, 83.3, 83.8, 84.4, 85.1, 85.9], borderColor: "#fadb14", tension: 0.3 },
-          { label: "HARD", data: [83.5, 83.6, 83.7, 83.9, 84.2, 84.5, 84.9], borderColor: "#e6edf3", tension: 0.3 }
-        ]
-      },
-      options: { plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { ticks: { color: "#8b949e" } } } }
+    const COLORS = { SOFT: "#ff4d4f", MEDIUM: "#facc15", HARD: "#e2e8f0", INTERMEDIATE: "#22c55e" };
+    let degChart, compChart, globalData;
+
+    document.getElementById("toggle3d").addEventListener("click", () => {
+      const panel = document.getElementById("panel3d");
+      const frame = document.getElementById("frame3d");
+      const opening = panel.style.display === "none";
+      panel.style.display = opening ? "block" : "none";
+      if (opening && !frame.src) {
+        frame.src = "https://sketchfab.com/models/8db1dd4a65e8416c828a99b05be16c45/embed?autostart=0&ui_infos=0&ui_theme=dark";
+      }
     });
-    new Chart(document.getElementById("compChart"), {
-      type: "bar",
-      data: {
-        labels: ["MEDIUM", "HARD", "SOFT", "INTERMEDIATE"],
-        datasets: [{ label: "Laps", data: [5840, 4620, 2180, 550], backgroundColor: ["#fadb14", "#e6edf3", "#ff4d4f", "#52c41a"] }]
-      },
-      options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { ticks: { color: "#8b949e" } } } }
+
+    function renderDeg(filter) {
+      const lifeLabels = Array.from({ length: 35 }, (_, i) => i + 1);
+      const comps = filter === "ALL" ? ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE"] : [filter];
+      degChart.data.labels = lifeLabels;
+      degChart.data.datasets = comps.map(c => ({
+        label: c,
+        data: lifeLabels.map(l => (globalData.degradation[c] || {})[String(l)] ?? null),
+        borderColor: COLORS[c] || "#00e5ff",
+        backgroundColor: "transparent",
+        spanGaps: true,
+        tension: 0.25,
+        pointRadius: 2
+      }));
+      degChart.update();
+    }
+
+    fetch("./telemetry.json").then(r => r.json()).then(data => {
+      globalData = data;
+      document.getElementById("kLaps").textContent = data.total_laps.toLocaleString();
+      document.getElementById("kEvents").textContent = data.events;
+      document.getElementById("kModel").textContent = data.best_model.replace("Classifier", "");
+      const m = data.metrics[data.best_model] || {};
+      document.getElementById("kF1").textContent = `Test Accuracy: ${(m.accuracy * 100).toFixed(1)}% · F1: ${(m.f1 * 100).toFixed(1)}%`;
+
+      degChart = new Chart(document.getElementById("degChart"), {
+        type: "line",
+        data: { labels: [], datasets: [] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#e2e8f0" } } },
+          scales: {
+            x: { title: { display: true, text: "Tyre Age (Laps)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } },
+            y: { title: { display: true, text: "Lap Time (s)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } }
+          }
+        }
+      });
+      renderDeg("ALL");
+      document.getElementById("compFilter").addEventListener("change", e => renderDeg(e.target.value));
+
+      const labels = Object.keys(data.compound_counts);
+      compChart = new Chart(document.getElementById("compChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{ label: "Laps", data: labels.map(k => data.compound_counts[k]), backgroundColor: labels.map(k => COLORS[k] || "#38bdf8"), borderRadius: 6 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { title: { display: true, text: "Race Laps", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } }
+          }
+        }
+      });
+
+      const tbody = document.getElementById("raceBody");
+      tbody.innerHTML = data.races.slice(0, 10).map(r => `<tr><td>${r.race}</td><td>${r.laps}</td><td>${r.mean_lap.toFixed(2)} s</td><td>${r.pit_pct.toFixed(1)}%</td></tr>`).join("");
     });
   </script>
 </body>

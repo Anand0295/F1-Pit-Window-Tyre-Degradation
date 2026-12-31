@@ -69,7 +69,7 @@ if show_3d:
     with st.container(border=True):
         st.subheader("3D Formula 1 Car Reference")
         components.iframe(
-            "https://sketchfab.com/models/e86a4c2d0c3b4c5e8c2c3c4c5c6c7c8c/embed?autostart=0&ui_infos=0",
+            "https://sketchfab.com/models/8db1dd4a65e8416c828a99b05be16c45/embed?autostart=0&ui_infos=0&ui_theme=dark",
             height=360,
         )
 
