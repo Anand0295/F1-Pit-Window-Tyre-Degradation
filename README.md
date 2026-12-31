@@ -1,5 +1,8 @@
 # F1 Pit-Window & Tyre-Degradation Predictor
 
+**Live 3D Interactive App:** [https://anand0295.github.io/F1-Pit-Window-Tyre-Degradation/](https://anand0295.github.io/F1-Pit-Window-Tyre-Degradation/)  
+**Unified 8-Tab Pit-Wall HQ Portal:** [https://anand0295.github.io/F1-Race-Engineering-Command-Centre/](https://anand0295.github.io/F1-Race-Engineering-Command-Centre/)
+
 ## About Dataset
 
 This dataset contains real Formula 1 race lap telemetry from the full 2025 Formula 1 season (28 Grand Prix events, 13,491 race laps) sourced from `TracingInsights-Archive/2025`. Each row records a single race lap for a driver, including lap number, lap time, sector times, tyre compound, tyre age (`life`), stint number, track position, and track status.
